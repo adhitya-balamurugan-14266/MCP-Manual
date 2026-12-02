@@ -111,7 +111,6 @@ if (!svcConfig) {
 }
 
 const COMPONENTS_DIR = resolve(__dirname, 'src/components');
-const APP_TSX        = resolve(__dirname, 'src/App.tsx');
 const panelPath      = resolve(COMPONENTS_DIR, svcConfig.file);
 const TOOLS_CONST    = `${svcConfig.prefix}_TOOLS`;
 const USECASES_CONST = `${svcConfig.prefix}_USECASES`;

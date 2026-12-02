@@ -66,9 +66,10 @@ pnpm build
 The build runs, in order:
 1. `tsc -b` type check
 2. `scripts/check-usecases.mjs`, which fails the build if any Common Usecase references a tool that is not in that service's tool list
-3. `vite build`, the static bundle in `dist/`
-4. `scripts/generate-site-files.ts`, which writes `dist/llms-full.txt` and `dist/sitemap.xml` and a crawler-readable service list into `dist/index.html`
-5. `dist/.catalyst/slate-config.toml` for Slate deployment
+3. `scripts/check-tool-categories.ts` (`pnpm check-categories`), which fails the build if a tool can't be sorted into View / Create and Modify / Delete for the Tool List filter. Fix it by adding the tool to `TOOL_CATEGORY_OVERRIDES` in `src/lib/toolCategory.ts`. Pass `--report <file>` to the built script to get every tool with its category and the rule that placed it.
+4. `vite build`, the static bundle in `dist/`
+5. `scripts/generate-site-files.ts`, which writes `dist/llms-full.txt` and `dist/sitemap.xml` and a crawler-readable service list into `dist/index.html`
+6. `dist/.catalyst/slate-config.toml` for Slate deployment
 
 ### Preview the production build
 ```bash
@@ -99,12 +100,13 @@ https://<project-domain>.onslate.in
 code/
 ├── public/             # App-level logos and icons
 ├── functions/
-│   └── asset_manager/  # Catalyst function serving service logos from CDN
+│   └── asset_manager/  # Catalyst function for the logo bucket (not called by the app; logos load straight from Stratus)
 ├── src/
 │   ├── components/
 │   │   ├── ZohoServicePanel.tsx         # Zoho services browser
 │   │   ├── ThirdPartyServicePanel.tsx   # Beyond Zoho services browser
-│   │   └── ui/                          # shadcn/ui primitives
+│   │   ├── ToolFilterMenu.tsx           # Tool List heading dropdown (All / View / Create and Modify / Delete)
+│   │   └── ui/                          # shadcn/ui primitives in use: button, card, dropdown-menu, input, tabs
 │   ├── pages/
 │   │   ├── ZohoServicesPage.tsx
 │   │   ├── BeyondZohoServicesPage.tsx
@@ -112,10 +114,12 @@ code/
 │   ├── lib/
 │   │   ├── catalog.ts                   # Service and tool totals for the homepage counters
 │   │   ├── progressive.ts               # The Progressive MCP compatible service list (edit here only)
+│   │   ├── toolCategory.ts              # View / Create and Modify / Delete categorizer for the Tool List filter
 │   │   └── slug.ts                      # Service label → URL slug
 │   └── App.tsx                          # Home / landing page
 ├── scripts/
 │   ├── check-usecases.mjs     # Build-time usecase/tool reference check
+│   ├── check-tool-categories.ts # Build-time check that every tool has a filter category
 │   └── generate-site-files.ts # Build-time llms-full.txt, sitemap.xml and crawler list
 ├── sync-tools.mjs       # Official tool to sync a service's tool list from a JSON spec
 ├── automation-scripts/  # Python utilities for batch operations and maintenance
@@ -172,75 +176,11 @@ See [automation-scripts/README.md](automation-scripts/README.md) for detailed us
 ## Features
 
 - **Search** — filter services and tools in real time from any page
+- **Tool List filter** — the Tool List heading is a dropdown: All Tools, View Tools, Create and Modify Tools, or Delete Tools, each with its count. Copy for AI Context copies only the tools shown
 - **Collapsible sidebar** — more room for content when browsing tools
 - **Common Usecases** — step-by-step scenarios showing which tools to chain together for real tasks
 - **Progressive MCP tiles** — browse the Progressive MCP compatible services as a tile grid
 - **Responsive** — works on desktop, tablet and phone
-
-## React Compiler
-
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
-
-## Expanding the ESLint configuration
-
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
-
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
-
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
-```
-
-You can also install [eslint-plugin-react-x](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-dom) for React-specific lint rules:
-
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
-
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
-```
 
 ---
 
